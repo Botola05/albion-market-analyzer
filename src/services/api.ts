@@ -19,9 +19,25 @@ import {
   getApiBaseUrl,
 } from '../types';
 
-const REQUEST_TIMEOUT = 15000;
-const MAX_RETRIES = 5; // Aumentado para 5 tentativas
-const INITIAL_RETRY_DELAY = 2000; // 2 segundos inicial
+const REQUEST_TIMEOUT = 10000;
+const MAX_RETRIES = 3;
+const INITIAL_RETRY_DELAY = 1000;
+
+// Força uso de mock data em produção Vercel (evita CORS/proxy issues)
+function shouldUseMockData(): boolean {
+  if (typeof window !== 'undefined') {
+    const hostname = window.location.hostname;
+    // Em Vercel/Netlify, usar mock data para evitar problemas de CORS/proxy
+    if (hostname.includes('vercel.app') || hostname.includes('netlify.app')) {
+      return true;
+    }
+    // Em localhost, tentar API real
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return false;
+    }
+  }
+  return false;
+}
 
 // ===== Cliente HTTP Configurável =====
 function createApiClient(baseURL: string): AxiosInstance {
@@ -111,12 +127,19 @@ export async function fetchPrices(
   locations: string[] = ['Bridgewatch', 'Martlock', 'Lymhurst', 'Fort Sterling', 'Thetford', 'Black Market'],
   qualities: number[] = [1, 2, 3, 4, 5]
 ): Promise<MarketPrice[]> {
+  // Em Vercel/Netlify, usar mock data diretamente para evitar CORS/proxy issues
+  if (shouldUseMockData()) {
+    console.log('[fetchPrices] Ambiente Vercel/Netlify detectado - usando mock data diretamente');
+    const mockQualities = qualities.includes(1) ? [1] : [qualities[0]];
+    return generateMockPrices(itemIds, locations, mockQualities);
+  }
+  
   const client = getApiClient(server);
   const allResults: MarketPrice[] = [];
   let apiFailed = false;
   
   // Processar em chunks MUITO PEQUENOS para forçar o fluxo da API
-  const CHUNK_SIZE = 10; // Forçar 10 itens por request
+  const CHUNK_SIZE = 10;
   
   console.log(`[fetchPrices] Iniciando busca de ${itemIds.length} itens em chunks de ${CHUNK_SIZE}`);
   
@@ -138,7 +161,6 @@ export async function fetchPrices(
     } catch (error: any) {
       console.error(`[fetchPrices] ✗ Erro no chunk ${Math.floor(i/CHUNK_SIZE) + 1}:`, error.response?.status || error.message);
       apiFailed = true;
-      // Continuar com outros chunks em vez de falhar tudo
     }
     
     // Delay maior para evitar rate limiting (1 segundo entre chunks)
@@ -148,10 +170,9 @@ export async function fetchPrices(
     }
   }
   
-  // Se a API falhou completamente ou não retornou dados, usar preços mock para desenvolvimento
+  // Se a API falhou completamente ou não retornou dados, usar preços mock
   if (allResults.length === 0 || apiFailed) {
-    console.warn('[fetchPrices] API falhou ou sem dados, gerando preços mock para desenvolvimento...');
-    // Catálogo estático só tem qualidade 1, então usar apenas qualidade 1 no mock
+    console.warn('[fetchPrices] API falhou ou sem dados, gerando preços mock...');
     const mockQualities = qualities.includes(1) ? [1] : [qualities[0]];
     return generateMockPrices(itemIds, locations, mockQualities);
   }
@@ -260,6 +281,13 @@ export async function fetchPriceForItem(
   locations: string[] = ['Bridgewatch', 'Martlock', 'Lymhurst', 'Fort Sterling', 'Thetford', 'Black Market'],
   qualities: number[] = [1, 2, 3, 4, 5]
 ): Promise<MarketPrice[]> {
+  // Em Vercel/Netlify, usar mock data diretamente
+  if (shouldUseMockData()) {
+    console.log('[fetchPriceForItem] Ambiente Vercel/Netlify detectado - usando mock data diretamente');
+    const mockQualities = qualities.includes(1) ? [1] : [qualities[0]];
+    return generateMockPrices([itemId], locations, mockQualities);
+  }
+  
   const client = getApiClient(server);
   const locationsPath = locations.join(',');
   const qualitiesPath = qualities.join(',');
@@ -269,7 +297,6 @@ export async function fetchPriceForItem(
     return await fetchWithRetry<MarketPrice[]>(client, url);
   } catch (error) {
     console.warn('[fetchPriceForItem] API falhou, gerando preço mock...');
-    // Catálogo estático só tem qualidade 1
     const mockQualities = qualities.includes(1) ? [1] : [qualities[0]];
     return generateMockPrices([itemId], locations, mockQualities);
   }
@@ -286,6 +313,32 @@ let catalogLoadPromise: Promise<ParsedItemInfo[]> | null = null;
 export async function loadItemCatalog(server: ServerRegion = 'americas'): Promise<ParsedItemInfo[]> {
   if (itemCatalogCache) return itemCatalogCache;
   if (catalogLoadPromise) return catalogLoadPromise;
+  
+  // Em Vercel/Netlify, usar catálogo estático diretamente
+  if (shouldUseMockData()) {
+    console.log('[loadItemCatalog] Ambiente Vercel/Netlify detectado - usando catálogo estático diretamente');
+    const staticItems = getStaticItemCatalog();
+    const equipmentTypes = [
+      'WEAPON', 'ARMOR', 'HEAD', 'SHOES', 'BAG', 'CAPE', 
+      'MOUNT', 'TOOL', 'OFFHAND', 'POTION', 'FOOD'
+    ];
+    
+    const parsed: ParsedItemInfo[] = staticItems
+      .filter(item => {
+        const isEquipment = equipmentTypes.some(t => item.ItemType?.includes(t));
+        const isExcluded = item.UniqueName?.includes('@') || 
+                          item.UniqueName?.includes('JOURNAL') ||
+                          item.UniqueName?.includes('BUILDING') ||
+                          item.UniqueName?.includes('FURNITURE') ||
+                          item.UniqueName?.includes('RESOURCE');
+        return isEquipment && !isExcluded && item.Tier >= 2;
+      })
+      .map(item => parseItemInfo(item))
+      .filter(item => item !== null) as ParsedItemInfo[];
+    
+    itemCatalogCache = parsed;
+    return parsed;
+  }
   
   catalogLoadPromise = (async () => {
     const client = getApiClient(server);

@@ -1201,29 +1201,40 @@ body {
 .unified-filters {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 0 16px;
 }
 
 .unified-tables {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  padding: 0 16px 24px;
 }
 
 .table-title {
   margin: 0;
-  padding: 16px 20px 12px;
-  font-size: 15px;
+  padding: 14px 20px 10px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
   background: var(--bg-tertiary);
   border-bottom: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .flipping-section,
 .analytics-section {
-  margin-bottom: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.flipping-section .table-title,
+.analytics-section .table-title {
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 /* Ticker no topo da página unificada */
@@ -1233,12 +1244,18 @@ body {
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
 }
 
-/* Ajustes no Market Analytics dentro do layout unificado */
-.ma-table-section {
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  overflow: hidden;
+/* FilterBar do Flipping Analyzer no layout unificado - remover sticky */
+.unified-filters .filter-bar {
+  position: static !important;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  margin: 0;
+  box-shadow: none;
 }
 
 /* FilterBar do MA compacto no layout unificado */
@@ -1246,27 +1263,78 @@ body {
   background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
-  padding: 12px 20px;
-  margin-top: 0;
+  padding: 16px 20px;
+  margin: 0;
   position: static;
+}
+
+/* Garantir que as filter-rows não quebrem */
+.unified-filters .filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.unified-filters .filter-group {
+  min-width: 140px;
+  flex: 1 1 160px;
+}
+
+.unified-filters .filter-group.search-group {
+  flex: 1 1 280px;
+  min-width: 200px;
+}
+
+.unified-filters .filter-group.stats-group {
+  flex: 1 1 auto;
+  min-width: 200px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.unified-filters .stats-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 @media (max-width: 1400px) {
   .unified-tables {
     gap: 16px;
   }
+  .unified-filters {
+    gap: 12px;
+    padding: 0 12px;
+  }
+  .unified-tables {
+    padding: 0 12px 20px;
+  }
 }
 
 @media (max-width: 768px) {
   .unified-filters {
-    gap: 8px;
+    gap: 10px;
+    padding: 0 8px;
   }
   .unified-tables {
     gap: 12px;
+    padding: 0 8px 16px;
   }
   .table-title {
     padding: 12px 16px 8px;
-    font-size: 14px;
+    font-size: 13px;
+  }
+  .unified-filters .filter-row {
+    gap: 8px;
+  }
+  .unified-filters .filter-group {
+    min-width: 120px;
+    flex: 1 1 140px;
+  }
+  .unified-filters .filter-group.search-group {
+    flex: 1 1 100%;
+    min-width: 100%;
   }
 }
 
