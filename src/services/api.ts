@@ -42,12 +42,41 @@ async function fetchWithRetry<T>(
   retries: number = MAX_RETRIES
 ): Promise<T> {
   try {
-    const response = await client.get<T>(url);
+    const response = await client.get<T>(url, {
+      // Garantir que aceita apenas JSON
+      headers: { 'Accept': 'application/json' },
+      // Validar que a resposta é JSON
+      validateStatus: (status) => status < 500, // Não lançar erro em 4xx, tratar manualmente
+    });
+    
+    // Verificar se a resposta é JSON válido
+    const contentType = Array.isArray(response.headers['content-type']) 
+      ? response.headers['content-type'][0] 
+      : (response.headers['content-type'] as string) || '';
+    if (!contentType.includes('application/json')) {
+      const dataPreview = typeof response.data === 'string' ? response.data.substring(0, 200) : String(response.data).substring(0, 200);
+      console.error(`[fetchWithRetry] Resposta não é JSON: ${contentType}`, dataPreview);
+      throw new Error(`Resposta inválida da API (content-type: ${contentType})`);
+    }
+    
     return response.data;
   } catch (error: any) {
     // Se for erro 429 (rate limit) ou 5xx, tentar novamente
     const status = error.response?.status;
     const isRetryable = status === 429 || (status >= 500 && status < 600) || status === 408;
+    
+    // Também tratar respostas que não são JSON (HTML de erro)
+    const errorData = typeof error.response?.data === 'string' ? error.response.data : String(error.response?.data || '');
+    const isHtmlError = error.message?.includes('Resposta inválida') || 
+                        errorData.includes('<!DOCTYPE') ||
+                        errorData.includes('<html');
+    
+    if (isHtmlError && retries > 0) {
+      const delay = INITIAL_RETRY_DELAY * Math.pow(2, MAX_RETRIES - retries);
+      console.warn(`[fetchWithRetry] Resposta HTML/erro, aguardando ${delay}ms... (${retries} tentativas restantes)`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return fetchWithRetry(client, url, retries - 1);
+    }
     
     if (isRetryable && retries > 0) {
       const delay = INITIAL_RETRY_DELAY * Math.pow(2, MAX_RETRIES - retries); // Backoff exponencial: 2s, 4s, 8s, 16s, 32s

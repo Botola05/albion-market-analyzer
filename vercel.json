@@ -1,12 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/api/v2/:path*",
-      "destination": "https://west.albion-online-data.com/api/v2/:path*"
-    },
-    {
-      "source": "/api/v2/stats/prices/:items.json",
-      "destination": "https://west.albion-online-data.com/api/v2/stats/prices/:items.json"
+      "source": "/api/:path*",
+      "destination": "https://west.albion-online-data.com/api/:path*"
     }
   ],
   "headers": [
@@ -18,5 +14,10 @@
         { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Accept" }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "src/**/*.ts": {
+      "maxDuration": 30
+    }
+  }
 }
