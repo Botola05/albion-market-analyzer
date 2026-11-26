@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://west.albion-online-data.com/api/:path*"
+      "source": "/api/v2/:path*",
+      "destination": "https://west.albion-online-data.com/api/v2/:path*"
     }
   ]
 }
