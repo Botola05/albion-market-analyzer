@@ -7,7 +7,6 @@ import axios, { type AxiosInstance } from 'axios';
 import { 
   type MarketPrice, 
   type ServerRegion, 
-  SERVERS, 
   type ParsedItemInfo, 
   type RoyalCity,
   type ItemQuality,
@@ -17,6 +16,7 @@ import {
   MIN_PROFIT_OPTIONS,
   PRICE_AGE_THRESHOLDS,
   TAX_RATES,
+  getApiBaseUrl,
 } from '../types';
 
 const REQUEST_TIMEOUT = 15000;
@@ -65,9 +65,8 @@ const apiClients: Map<ServerRegion, AxiosInstance> = new Map();
 
 function getApiClient(server: ServerRegion): AxiosInstance {
   if (!apiClients.has(server)) {
-    const serverConfig = SERVERS.find(s => s.id === server);
-    if (!serverConfig) throw new Error(`Servidor desconhecido: ${server}`);
-    apiClients.set(server, createApiClient(serverConfig.apiUrl));
+    const baseUrl = getApiBaseUrl(server);
+    apiClients.set(server, createApiClient(baseUrl));
   }
   return apiClients.get(server)!;
 }

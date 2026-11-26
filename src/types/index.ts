@@ -19,6 +19,22 @@ export const SERVERS: ServerConfig[] = [
   { id: 'asia', name: 'Asia', apiUrl: 'https://east.albion-online-data.com', flag: '🇯🇵' },
 ];
 
+// Proxy path for Vercel deployment (bypasses CORS)
+// Em produção na Vercel, usamos /api que é reescrito para a API real
+export function getApiBaseUrl(server: ServerRegion): string {
+  // Se estiver rodando na Vercel (window.location.hostname contém vercel.app)
+  // ou se FORCE_API_PROXY for definido, usar proxy local
+  if (typeof window !== 'undefined') {
+    const hostname = window.location.hostname;
+    if (hostname.includes('vercel.app') || hostname.includes('netlify.app') || import.meta.env.VITE_USE_API_PROXY === 'true') {
+      return '/api'; // Será proxied pelo vercel.json rewrites
+    }
+  }
+  // Desenvolvimento local: usar API direta (requer CORS habilitado no servidor ou extensão)
+  const serverConfig = SERVERS.find(s => s.id === server);
+  return serverConfig?.apiUrl || SERVERS[0].apiUrl;
+}
+
 // ===== Cidades Reais e Black Market =====
 export type RoyalCity = 'Bridgewatch' | 'Martlock' | 'Lymhurst' | 'Fort Sterling' | 'Thetford';
 export type MarketLocation = RoyalCity | 'Black Market';

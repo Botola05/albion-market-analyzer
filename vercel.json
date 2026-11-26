@@ -1,0 +1,22 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/v2/:path*",
+      "destination": "https://west.albion-online-data.com/api/v2/:path*"
+    },
+    {
+      "source": "/api/v2/stats/prices/:items.json",
+      "destination": "https://west.albion-online-data.com/api/v2/stats/prices/:items.json"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Accept" }
+      ]
+    }
+  ]
+}
